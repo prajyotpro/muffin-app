@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Light weight express JS with TS",
   "main": "index.ts",
+  "engines": {
+    "node": "20 || >=22"
+  },
   "scripts": {
     "dev": "nodemon -q index.ts",
     "build": "npx tsc",

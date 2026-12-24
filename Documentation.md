@@ -4,7 +4,7 @@
 We love Node.js, to keep your code of high-quality, scalable, and maintainable that is easier to debug and test we have opted TypeScript as the main programming language.
 
 #### Prerequisites
-Please make sure that Node.js (version >= 16) is installed on your operating system.
+Please make sure that Node.js (version 20, or 22 and later) is installed on your operating system.
 
 #### Setup
 Well we do not have CLI as yet, but something we can eventually look forward TO DO.
