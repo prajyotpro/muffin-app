@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "nodemon -q index.ts",
-    "build": "npx tsc",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "start": "node .build/index.js",
     "lint": "eslint . ",
     "lint:fix": "eslint . --fix",
     "test:unit": "cross-env TEST=true mocha  --require ts-node/register --require tsconfig-paths/register test/unit --all --recursive --extension .ts --timeout 3000 --exit",
@@ -26,7 +27,7 @@
     "body-parser": "^1.20.2",
     "express": "^4.18.2",
     "inversify": "^6.0.1",
-    "inversify-express-utils": "^6.4.3",
+    "pino": "^10.4.0",
     "reflect-metadata": "^0.1.13",
     "source-map-support": "^0.5.21"
   },
@@ -49,6 +50,7 @@
     "sinon": "^15.2.0",
     "ts-loader": "^9.4.4",
     "ts-node": "^10.9.1",
+    "tsc-alias": "^1.9.12",
     "tsconfig-paths": "^4.2.0",
     "tsconfig-paths-webpack-plugin": "^4.0.1",
     "typescript": "^5.0.4"

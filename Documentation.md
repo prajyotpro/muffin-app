@@ -34,13 +34,21 @@ app/
 ```
 
 
+### Build and run
+```
+$ npm run build
+$ NODE_ENV=production npm start
+```
+
+`npm run build` compiles to `.build` and rewrites the `@/` import aliases so Node can resolve them.
+
 ### TEST
 #### BDD
 Mocha BDD
 
 You should be able to write BDD tests in `test/integration` directory.
 
-Invoke test `npm run unit:integration`
+Invoke test `npm run test:integration`
 
 #### Unit
 

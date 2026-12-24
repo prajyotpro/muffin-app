@@ -4,6 +4,24 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- `npm start`, which runs the compiled app.
+- Integration tests for routing and error handling.
+- Shutdown on `SIGTERM` and `SIGINT` that finishes open requests first.
+
+### Changed
+
+- Breaking: `inversify-express-utils` is replaced by `core/http/routing.ts`. Import `controller` and `httpGet` from there. Handlers receive `(req, res, next)` and must send the response themselves.
+- Breaking: controllers are created once at startup instead of on every request, so they must not keep request data.
+- Breaking: middleware are plain Express functions. `LoggerMiddleware` is now `requestLogger`.
+- Logs are JSON, written by pino, and buffered when `NODE_ENV` is `production`.
+- The TypeScript target is ES2021.
+
+### Fixed
+
+- The output of `npm run build` starts. It previously failed on `@/` imports.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

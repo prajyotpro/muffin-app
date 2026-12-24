@@ -1,15 +1,15 @@
-import { controller, httpGet, interfaces, request, response } from "inversify-express-utils";
+import { controller, httpGet } from "@/core/http/routing";
 import Types from "../ioc/types";
 import { IGetGreetingUseCase } from "@/usecase/getGreetingUseCase";
 import { inject } from "inversify";
 import { sendErrorResponse, sendSuccessResponse } from "@/core/common/response";
-import { Response } from "express";
+import { Request, Response } from "express";
 import { BaseController } from "@/core/controller/base";
-import { LoggerMiddleware } from "app/middleware/logger";
+import { requestLogger } from "@/middleware/logger";
 
 
 @controller('/welcome')
-export class HomeController extends BaseController implements interfaces.Controller {
+export class HomeController extends BaseController {
 
     constructor(
         @inject(Types.UseCase.GetGreetingUseCase) private getGreetingUseCase: IGetGreetingUseCase,
@@ -17,10 +17,8 @@ export class HomeController extends BaseController implements interfaces.Control
         super();
     }
 
-    @httpGet('/', LoggerMiddleware)
-    async index(
-        @response() res: Response,
-    ) {
+    @httpGet('/', requestLogger)
+    async index(req: Request, res: Response) {
         const result = await this.getGreetingUseCase.execute();
         if (!result.success) {
             return sendErrorResponse(res, result.status, result.userMessage);

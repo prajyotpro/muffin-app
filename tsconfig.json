@@ -6,7 +6,7 @@
     "module": "commonjs",
     "sourceMap": true,
     "allowJs": true,
-    "target": "es6",
+    "target": "es2021",
     "outDir": ".build",
     "moduleResolution": "node",
     "rootDir": "./",
@@ -16,6 +16,7 @@
     "esModuleInterop": true,
     "baseUrl": ".",
     "paths": {
+      "@/server": ["app/server"],
       "@/utils/*": ["app/utils/*"],
       "@/controller/*": ["app/controller/*"],
       "@/repository/*": ["app/repository/*"],
