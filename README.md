@@ -16,3 +16,6 @@ Under the hood, muffin app makes use of Express and InversifyJS to build a SOLID
 
 ### Architecture
 [Architecture](Architecture.md)
+
+### Changelog
+[Changelog](CHANGELOG.md)

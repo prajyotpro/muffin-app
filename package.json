@@ -1,6 +1,6 @@
 {
   "name": "muffin-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Light weight express JS with TS",
   "main": "index.ts",
   "engines": {
