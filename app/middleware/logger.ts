@@ -1,21 +1,15 @@
-import { BaseMiddleware } from "inversify-express-utils";
-import { injectable } from "inversify";
-import { Request, Response, NextFunction } from "express";
-import { ParamsDictionary } from "express-serve-static-core";
-import { ParsedQs } from "qs";
+import { FastifyReply, FastifyRequest } from "fastify";
+import { logger } from "@/core/logger";
 
-@injectable()
-export class LoggerMiddleware extends BaseMiddleware {
-
-    handler(req: Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>, res: Response<any, Record<string, any>>, next: NextFunction): void {
-
-        console.log("Request", {
-            "method": req.method,
-            "url": req.path,
-            "params": req.params,
-            "query": req.query,
-            // "body": JSON.stringify(req.body),
-        })
-        next();
-    }
-}
+export const requestLogger = (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
+    logger.info(
+        {
+            method: req.method,
+            url: req.url.split("?", 1)[0],
+            params: req.params,
+            query: req.query,
+        },
+        "Request"
+    );
+    done();
+};
