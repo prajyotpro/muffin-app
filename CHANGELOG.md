@@ -6,15 +6,19 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
-- `npm start`, which runs the compiled app.
+- `npm start`, which runs the compiled app, and support for the `PORT` and `LOG_LEVEL` environment variables.
+- `benchmark`, which compares muffin app with other frameworks.
 - Integration tests for routing and error handling.
 - Shutdown on `SIGTERM` and `SIGINT` that finishes open requests first.
+- `.nvmrc`.
 
 ### Changed
 
-- Breaking: `inversify-express-utils` is replaced by `core/http/routing.ts`. Import `controller` and `httpGet` from there. Handlers receive `(req, res, next)` and must send the response themselves.
+- Breaking: Fastify replaces Express. Handlers receive `(req, reply)`, and middleware are Fastify `preHandler` hooks. `LoggerMiddleware` is now `requestLogger`.
+- Breaking: `core/http/routing.ts` replaces `inversify-express-utils`. Import `controller` and `httpGet` from there. Parameter decorators such as `@response()` are gone.
 - Breaking: controllers are created once at startup instead of on every request, so they must not keep request data.
-- Breaking: middleware are plain Express functions. `LoggerMiddleware` is now `requestLogger`.
+- Breaking: Node.js 26 or later is required.
+- Route paths are case-sensitive, unknown routes return JSON, and form bodies no longer parse nested keys such as `a[b]=1`.
 - Logs are JSON, written by pino, and buffered when `NODE_ENV` is `production`.
 - The TypeScript target is ES2021.
 

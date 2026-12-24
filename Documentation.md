@@ -4,7 +4,7 @@
 We love Node.js, to keep your code of high-quality, scalable, and maintainable that is easier to debug and test we have opted TypeScript as the main programming language.
 
 #### Prerequisites
-Please make sure that Node.js (version 20, or 22 and later) is installed on your operating system.
+Please make sure that Node.js (version 26 or later) is installed on your operating system. With nvm, run `nvm install` in the project folder to get the version in `.nvmrc`.
 
 #### Setup
 Well we do not have CLI as yet, but something we can eventually look forward TO DO.
@@ -40,7 +40,7 @@ $ npm run build
 $ NODE_ENV=production npm start
 ```
 
-`npm run build` compiles to `.build` and rewrites the `@/` import aliases so Node can resolve them.
+`npm run build` compiles to `.build` and rewrites the `@/` import aliases so Node can resolve them. The server listens on `PORT`, or 3000 if it is not set.
 
 ### TEST
 #### BDD
@@ -55,6 +55,15 @@ Invoke test `npm run test:integration`
 You should be able to write Unit tests in `test/unit` directory.
 
 Invoke test `npm run test:test`
+
+### Benchmark
+```
+$ npm ci && npm run build
+$ cd benchmark && npm ci
+$ npm start
+```
+
+This compares muffin app with other frameworks and prints markdown tables. Pass rounds and seconds per round to change the length: `npm start -- 3 3`. Close other programs first, because they affect the results.
 
 ### Versioning
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version is below 1.0.0, breaking changes raise the minor version and everything else raises the patch version.
