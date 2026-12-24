@@ -62,7 +62,9 @@ GET /welcome
   -> sendSuccessResponse() sends JSON
 ```
 
-If a use case returns an error result, the controller calls `sendErrorResponse()` with its `status` and `userMessage`. The internal `error` object is never sent to the client. Follow the same pattern in new controllers.
+If a use case returns an error result, the controller calls `sendErrorResponse()` with its `status` and `userMessage`. It does not send the internal `error` object. Follow the same pattern in new controllers.
+
+If code throws instead, `errorHandler` in `app/middleware/errorHandler.ts` logs the error and returns a generic 500 JSON response. Client errors such as malformed JSON keep their own 4xx status and message.
 
 Routes are registered at startup. Importing a controller file runs its `@controller` decorator, and `InversifyExpressServer.build()` turns that metadata into Express routes.
 
