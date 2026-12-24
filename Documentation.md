@@ -4,7 +4,7 @@
 We love Node.js, to keep your code of high-quality, scalable, and maintainable that is easier to debug and test we have opted TypeScript as the main programming language.
 
 #### Prerequisites
-Please make sure that Node.js (version >= 16) is installed on your operating system.
+Please make sure that Node.js (version 20, or 22 and later) is installed on your operating system.
 
 #### Setup
 Well we do not have CLI as yet, but something we can eventually look forward TO DO.
@@ -47,3 +47,20 @@ Invoke test `npm run unit:integration`
 You should be able to write Unit tests in `test/unit` directory.
 
 Invoke test `npm run test:test`
+
+### Versioning
+This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version is below 1.0.0, breaking changes raise the minor version and everything else raises the patch version.
+
+Add each notable change to the `Unreleased` section of the [changelog](CHANGELOG.md) in the same pull request.
+
+To release:
+
+1. In the release pull request, move the `Unreleased` entries under a new version heading with the release date.
+2. Run `npm version <minor|patch> --no-git-tag-version` to update `package.json` and `package-lock.json`, then commit.
+3. After merging, tag the merge commit on `main`:
+
+```
+$ git switch main && git pull
+$ git tag -a v<version> -m "v<version>"
+$ git push origin v<version>
+```

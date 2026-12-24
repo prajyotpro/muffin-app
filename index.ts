@@ -4,6 +4,7 @@ import * as bodyParser from "body-parser";
 import { InversifyExpressServer } from "inversify-express-utils";
 
 import container from "@/ioc/inversify-container";
+import { errorHandler } from "@/middleware/errorHandler";
 
 import '@/controller/greeting';
 
@@ -21,6 +22,9 @@ export async function Bootstrap() {
                 })
             );
             app.use(bodyParser.json());
+        })
+        .setErrorConfig((app: any) => {
+            app.use(errorHandler);
         })
         .build();
     app.listen(port, () => console.log(`⚡️[server]: Server is running at http://localhost:${port}`));

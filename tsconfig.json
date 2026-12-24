@@ -20,6 +20,7 @@
       "@/controller/*": ["app/controller/*"],
       "@/repository/*": ["app/repository/*"],
       "@/ioc/*": ["app/ioc/*"],
+      "@/middleware/*": ["app/middleware/*"],
       "@/model/*": ["app/model/*"],
       "@/usecase/*": ["app/usecase/*"],
       "@/core/*": ["core/*"],
