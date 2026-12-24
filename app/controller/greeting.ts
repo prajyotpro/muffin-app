@@ -3,7 +3,7 @@ import Types from "../ioc/types";
 import { IGetGreetingUseCase } from "@/usecase/getGreetingUseCase";
 import { inject } from "inversify";
 import { sendErrorResponse, sendSuccessResponse } from "@/core/common/response";
-import { Request, Response } from "express";
+import { FastifyReply, FastifyRequest } from "fastify";
 import { BaseController } from "@/core/controller/base";
 import { requestLogger } from "@/middleware/logger";
 
@@ -18,11 +18,11 @@ export class HomeController extends BaseController {
     }
 
     @httpGet('/', requestLogger)
-    async index(req: Request, res: Response) {
+    async index(req: FastifyRequest, reply: FastifyReply) {
         const result = await this.getGreetingUseCase.execute();
         if (!result.success) {
-            return sendErrorResponse(res, result.status, result.userMessage);
+            return sendErrorResponse(reply, result.status, result.userMessage);
         }
-        return sendSuccessResponse(res, this.httpStatus.OK, result);
+        return sendSuccessResponse(reply, this.httpStatus.OK, result);
     }
 }

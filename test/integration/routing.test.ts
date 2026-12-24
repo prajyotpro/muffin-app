@@ -1,24 +1,22 @@
 import "reflect-metadata";
 
-import chai, { expect } from "chai";
-import chaiHttp from "chai-http";
-import express, { NextFunction, Request, Response } from "express";
+import { expect } from "chai";
+import { FastifyReply, FastifyRequest } from "fastify";
 import { decorate, injectable } from "inversify";
 
 import container from "@/ioc/inversify-container";
-import { buildRouter, controller, httpDelete, httpGet, httpPatch, httpPost, httpPut } from "@/core/http/routing";
-
-chai.use(chaiHttp);
+import { controller, httpDelete, httpGet, httpPatch, httpPost, httpPut } from "@/core/http/routing";
+import { createApp } from "@/server";
 
 let created = 0;
-const mark = (name: string) => (req: Request, res: Response, next: NextFunction) => {
-    res.locals.order = [...(res.locals.order ?? []), name];
-    next();
-};
+const order: string[] = [];
+const mark = (name: string) => async () => { order.push(name); };
+const deny = async (req: FastifyRequest, reply: FastifyReply) => reply.code(403).send({ message: "Denied" });
 
 class ParentController {
-    inherited(req: Request, res: Response) { res.json("parent"); }
-    overridden(req: Request, res: Response) { res.json("parent"); }
+    async inherited() { return { from: "parent" }; }
+    async overridden() { return { from: "parent" }; }
+    async replaced() { return { from: "parent" }; }
 }
 
 class RoutingTestController extends ParentController {
@@ -26,14 +24,11 @@ class RoutingTestController extends ParentController {
 
     constructor() { super(); created++; }
 
-    get(req: Request, res: Response) {
-        res.json({ id: req.params.id, order: res.locals.order, name: this.name });
-    }
-    post(req: Request, res: Response) { res.json("post"); }
-    put(req: Request, res: Response) { res.json("put"); }
-    patch(req: Request, res: Response) { res.json("patch"); }
-    remove(req: Request, res: Response) { res.json("delete"); }
-    overridden(req: Request, res: Response) { res.json("child"); }
+    async get(req: FastifyRequest) { return { params: req.params, name: this.name }; }
+    async echo(req: FastifyRequest) { return { method: req.method, body: req.body }; }
+    async overridden() { return { from: "child" }; }
+    async replacement() { return { from: "child" }; }
+    async unreachable() { return { from: "handler" }; }
 }
 
 // Mocha lets newer Node versions parse test files directly, and Node cannot parse decorator
@@ -41,38 +36,70 @@ class RoutingTestController extends ParentController {
 decorate(injectable(), ParentController);
 httpGet("/inherited")(ParentController.prototype, "inherited");
 httpGet("/overridden")(ParentController.prototype, "overridden");
+httpGet("/replaced")(ParentController.prototype, "replaced");
 httpGet("/items/:id", mark("route"))(RoutingTestController.prototype, "get");
-httpPost("/items")(RoutingTestController.prototype, "post");
-httpPut("/items")(RoutingTestController.prototype, "put");
-httpPatch("/items")(RoutingTestController.prototype, "patch");
-httpDelete("/items")(RoutingTestController.prototype, "remove");
+httpGet("/replaced")(RoutingTestController.prototype, "replacement");
+httpGet("/denied", deny)(RoutingTestController.prototype, "unreachable");
+httpPost("/items")(RoutingTestController.prototype, "echo");
+httpPut("/items")(RoutingTestController.prototype, "echo");
+httpPatch("/items")(RoutingTestController.prototype, "echo");
+httpDelete("/items")(RoutingTestController.prototype, "echo");
 controller("/routing-test", mark("controller"))(RoutingTestController);
 
 describe("routing", () => {
-    const app = express().use(buildRouter(container));
+    const app = createApp(container);
+    beforeEach(() => { order.length = 0; });
 
     it("passes params and runs controller middleware before route middleware", async () => {
-        const res = await chai.request(app).get("/routing-test/items/42");
+        const res = await app.inject("/routing-test/items/42");
 
-        expect(res.body).to.deep.equal({ id: "42", order: ["controller", "route"], name: "instance" });
+        expect(res.json()).to.deep.equal({ params: { id: "42" }, name: "instance" });
+        expect(order).to.deep.equal(["controller", "route"]);
     });
 
-    it("supports each HTTP method", async () => {
-        for (const method of ["post", "put", "patch", "delete"] as const) {
-            const res = await chai.request(app)[method]("/routing-test/items");
-            expect(res.body).to.equal(method);
+    it("lets middleware end the request", async () => {
+        const res = await app.inject("/routing-test/denied");
+
+        expect(res.statusCode).to.equal(403);
+        expect(res.json()).to.deep.equal({ message: "Denied" });
+    });
+
+    it("supports each HTTP method with JSON and form bodies", async () => {
+        for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
+            const json = await app.inject({ method, url: "/routing-test/items", payload: { a: "1" } });
+            expect(json.json()).to.deep.equal({ method, body: { a: "1" } });
         }
+        const form = await app.inject({
+            method: "POST",
+            url: "/routing-test/items",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            payload: "a=1",
+        });
+        expect(form.json()).to.deep.equal({ method: "POST", body: { a: "1" } });
     });
 
-    it("includes routes from parent classes and uses overridden methods", async () => {
-        expect((await chai.request(app).get("/routing-test/inherited")).body).to.equal("parent");
-        expect((await chai.request(app).get("/routing-test/overridden")).body).to.equal("child");
+    it("returns 400 for malformed JSON", async () => {
+        const res = await app.inject({
+            method: "POST",
+            url: "/routing-test/items",
+            headers: { "content-type": "application/json" },
+            payload: "{bad",
+        });
+
+        expect(res.statusCode).to.equal(400);
+        expect(res.json()).to.have.property("message");
+    });
+
+    it("includes parent routes, and child methods and routes win", async () => {
+        expect((await app.inject("/routing-test/inherited")).json()).to.deep.equal({ from: "parent" });
+        expect((await app.inject("/routing-test/overridden")).json()).to.deep.equal({ from: "child" });
+        expect((await app.inject("/routing-test/replaced")).json()).to.deep.equal({ from: "child" });
     });
 
     it("creates a controller once, not per request", async () => {
         const before = created;
-        await chai.request(app).get("/routing-test/items/1");
-        await chai.request(app).get("/routing-test/items/2");
+        await app.inject("/routing-test/items/1");
+        await app.inject("/routing-test/items/2");
 
         expect(created).to.equal(before);
     });

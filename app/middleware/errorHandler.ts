@@ -1,19 +1,20 @@
-import { NextFunction, Request, Response } from "express";
+import { FastifyReply, FastifyRequest } from "fastify";
 import { HttpStatus } from "@/core/common/httpStatus";
 import { sendErrorResponse } from "@/core/common/response";
 import { logger } from "@/core/logger";
 
-// Express only treats a handler with four parameters as an error handler.
-export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
-    if (res.headersSent) {
-        return next(err);
-    }
+export const errorHandler = (err: any, req: FastifyRequest, reply: FastifyReply) => {
+    // Only pass on client errors known to be safe: Fastify's own, such as malformed JSON,
+    // and errors marked with `expose`. Other errors may carry internal details.
+    const isSafe = err?.expose === true || String(err?.code).startsWith("FST_");
 
-    // Client errors such as malformed JSON from body-parser are marked safe to expose.
-    if (err?.expose === true && err.status >= 400 && err.status < 500) {
-        return sendErrorResponse(res, err.status, err.message);
+    if (isSafe && err.statusCode >= 400 && err.statusCode < 500) {
+        return sendErrorResponse(reply, err.statusCode, err.message);
     }
 
     logger.error({ err }, "Unhandled error");
-    return sendErrorResponse(res, HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+    return sendErrorResponse(reply, HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
 };
+
+export const notFoundHandler = (req: FastifyRequest, reply: FastifyReply) =>
+    sendErrorResponse(reply, HttpStatus.NOT_FOUND, "Not found");

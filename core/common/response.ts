@@ -1,20 +1,20 @@
-import { Response } from "express";
+import { FastifyReply } from "fastify";
 import { HttpStatus } from "./httpStatus";
 
 export const sendErrorResponse = (
-    res: Response,
+    reply: FastifyReply,
     status: HttpStatus,
     // Replace message's type to be only "string[]".
     // Let's standardize all the existing APIs to support sending the list of errors.
     message: string | string[]
 ) => {
-    return res.status(status).json({ message });
+    return reply.code(status).send({ message });
 };
 
 export const sendSuccessResponse = <T>(
-    res: Response,
+    reply: FastifyReply,
     status: HttpStatus,
     data: T
 ) => {
-    return res.status(status).json(data);
+    return reply.code(status).send(data);
 };

@@ -1,14 +1,11 @@
 import "reflect-metadata";
 
-import chai, { expect } from "chai";
-import chaiHttp from "chai-http";
+import { expect } from "chai";
 
 import container from "@/ioc/inversify-container";
 import Types from "@/ioc/types";
 import { errorResult } from "@/core/common/result";
 import { createApp } from "@/server";
-
-chai.use(chaiHttp);
 
 const appWithUseCase = (execute: () => Promise<unknown>) => {
     const child = container.createChild();
@@ -16,39 +13,53 @@ const appWithUseCase = (execute: () => Promise<unknown>) => {
     return createApp(child);
 };
 
-describe("server", () => {
-    it("returns the greeting", async () => {
-        const res = await chai.request(createApp(container)).get("/welcome");
+const throwing = (error: Error) => appWithUseCase(async () => { throw error; });
 
-        expect(res).to.have.status(200);
-        expect(res.body).to.deep.equal({ success: true, data: "Welcome to muffin app!" });
+describe("server", () => {
+    it("returns the greeting, with or without a trailing slash", async () => {
+        for (const url of ["/welcome", "/welcome/", "/welcome?a=1"]) {
+            const res = await createApp(container).inject(url);
+
+            expect(res.statusCode).to.equal(200);
+            expect(res.json()).to.deep.equal({ success: true, data: "Welcome to muffin app!" });
+        }
     });
 
     it("returns the status and message of an error result, without the internal error", async () => {
         const app = appWithUseCase(async () => errorResult("Try later", 503, new Error("secret")));
-        const res = await chai.request(app).get("/welcome");
+        const res = await app.inject("/welcome");
 
-        expect(res).to.have.status(503);
-        expect(res.body).to.deep.equal({ message: "Try later" });
+        expect(res.statusCode).to.equal(503);
+        expect(res.json()).to.deep.equal({ message: "Try later" });
     });
 
     it("returns a generic 500 when a use case throws", async () => {
-        const app = appWithUseCase(async () => { throw new Error("secret"); });
-        const res = await chai.request(app).get("/welcome");
+        const res = await throwing(new Error("secret")).inject("/welcome");
 
-        expect(res).to.have.status(500);
-        expect(res.body).to.deep.equal({ message: "Internal server error" });
+        expect(res.statusCode).to.equal(500);
+        expect(res.json()).to.deep.equal({ message: "Internal server error" });
     });
 
-    it("returns 400 for malformed JSON", async () => {
-        const res = await chai.request(createApp(container))
-            .post("/welcome").set("content-type", "application/json").send("{bad");
+    it("hides the message of a 4xx error that is not marked safe", async () => {
+        const res = await throwing(Object.assign(new Error("secret"), { statusCode: 404 })).inject("/welcome");
 
-        expect(res).to.have.status(400);
+        expect(res.statusCode).to.equal(500);
+        expect(res.json()).to.deep.equal({ message: "Internal server error" });
+    });
+
+    it("passes on a 4xx error marked with expose", async () => {
+        const res = await throwing(Object.assign(new Error("Bad id"), { statusCode: 422, expose: true })).inject("/welcome");
+
+        expect(res.statusCode).to.equal(422);
+        expect(res.json()).to.deep.equal({ message: "Bad id" });
     });
 
     it("returns 404 for unknown routes and methods", async () => {
-        expect(await chai.request(createApp(container)).get("/missing")).to.have.status(404);
-        expect(await chai.request(createApp(container)).post("/welcome")).to.have.status(404);
+        for (const request of [{ url: "/missing" }, { method: "POST", url: "/welcome" }] as const) {
+            const res = await createApp(container).inject(request);
+
+            expect(res.statusCode).to.equal(404);
+            expect(res.json()).to.deep.equal({ message: "Not found" });
+        }
     });
 });

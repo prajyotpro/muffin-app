@@ -28,5 +28,6 @@
       "@/test/*": ["test/*"],
       "@/service/*": ["app/service/*"],
     }
-  }
+  },
+  "exclude": ["node_modules", ".build", "benchmark"]
 }

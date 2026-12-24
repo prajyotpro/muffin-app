@@ -1,22 +1,22 @@
 import "reflect-metadata";
 
-import * as bodyParser from "body-parser";
-import express from "express";
+import formbody from "@fastify/formbody";
+import fastify from "fastify";
 import { Container } from "inversify";
 
-import { buildRouter } from "@/core/http/routing";
-import { errorHandler } from "@/middleware/errorHandler";
+import { registerRoutes } from "@/core/http/routing";
+import { errorHandler, notFoundHandler } from "@/middleware/errorHandler";
 
 // Import every controller here to register its routes.
 import "@/controller/greeting";
 
 export const createApp = (container: Container) => {
-    const app = express();
+    const app = fastify({ routerOptions: { ignoreTrailingSlash: true } });
 
-    app.use(bodyParser.urlencoded({ extended: true }));
-    app.use(bodyParser.json());
-    app.use(buildRouter(container));
-    app.use(errorHandler);
+    app.setErrorHandler(errorHandler);
+    app.setNotFoundHandler(notFoundHandler);
+    app.register(formbody);
+    registerRoutes(app, container);
 
     return app;
 };
