@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
 
 - `npm start`, which runs the compiled app, and support for the `PORT` and `LOG_LEVEL` environment variables.
